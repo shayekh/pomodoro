@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Pomodoro · Focus</title>
+<style>
+:root{--accent:#e5533d;--bg:#2b1715;--ink:#f6f1ee;--muted:rgba(246,241,238,.68);--line:rgba(255,255,255,.12)}
+body[data-mode="short"]{--accent:#2f9e8f;--bg:#10231f}body[data-mode="long"]{--accent:#4a78d6;--bg:#121a2c}
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:24px;background:var(--bg);color:var(--ink);font-family:ui-sans-serif,system-ui,"Segoe UI",sans-serif;transition:background .35s ease;color-scheme:dark}
+main{width:min(420px,100%);text-align:center;padding:24px 20px}.modes{display:flex;gap:4px;justify-content:center;margin:0 auto 22px;padding:4px;background:rgba(255,255,255,.06);border-radius:999px}.modes button,button{font:inherit;color:inherit;cursor:pointer;border:0}.modes button{flex:1;min-height:44px;padding:8px 10px;background:transparent;border-radius:999px;opacity:.72;font-size:.92rem}.modes button[aria-pressed="true"]{background:var(--accent);opacity:1}.dial{position:relative;width:min(280px,72vw);aspect-ratio:1;margin:0 auto 22px}.dial svg{width:100%;height:100%;transform:rotate(-90deg)}.dial circle{fill:none;stroke-width:5}.track{stroke:rgba(255,255,255,.1)}.progress{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .25s linear,stroke .35s}.readout{position:absolute;inset:0;display:grid;place-content:center}.time{font-size:clamp(3.1rem,16vw,4rem);font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.045em}.label{color:var(--muted);margin-top:3px}.controls{display:flex;gap:12px;justify-content:center;align-items:center}.primary,.ghost{min-height:48px;border-radius:999px}.primary{min-width:142px;padding:10px 28px;background:var(--accent);font-weight:650;font-size:1.08rem}.ghost{padding:10px 18px;background:rgba(255,255,255,.08)}button:hover{filter:brightness(1.08)}button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid white;outline-offset:3px}.count{margin:23px 0 15px;color:var(--muted)}.count strong{color:var(--ink)}details{max-width:350px;margin:0 auto;text-align:left;padding:12px 14px;background:rgba(255,255,255,.05);border-radius:12px}summary{cursor:pointer;color:var(--muted);min-height:24px;display:flex;align-items:center}form{display:grid;gap:10px;margin-top:12px}label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.92rem}input{width:76px;padding:8px 9px;border:1px solid var(--line);border-radius:7px;background:rgba(0,0,0,.22);color:var(--ink);font:inherit} .save{justify-self:end;min-height:40px;padding:7px 18px;border-radius:999px;background:var(--accent);font-weight:600}.hint{font-size:.8rem;color:var(--muted);margin:14px 0 0}@media(max-width:360px){main{padding:12px}.modes button{font-size:.82rem;padding:7px 5px}.controls{gap:7px}.ghost{padding:9px 12px}}
+</style>
+</head>
+<body data-mode="work">
+<main aria-label="Pomodoro timer">
+  <nav class="modes" aria-label="Session type">
+    <button type="button" data-mode-btn="work" aria-pressed="true">Focus</button>
+    <button type="button" data-mode-btn="short" aria-pressed="false">Short break</button>
+    <button type="button" data-mode-btn="long" aria-pressed="false">Long break</button>
+  </nav>
+  <section class="dial" aria-label="Timer">
+    <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="54"></circle><circle class="progress" id="progress" cx="60" cy="60" r="54"></circle></svg>
+    <div class="readout"><div id="time" class="time" role="timer" aria-live="off">25:00</div><div id="label" class="label">Time to focus</div></div>
+  </section>
+  <div class="controls"><button type="button" id="reset" class="ghost" title="Reset (R)">Reset</button><button type="button" id="toggle" class="primary" title="Start / pause (Space)">Start</button><button type="button" id="skip" class="ghost" title="Skip (S)">Skip</button></div>
+  <p class="count">Completed today: <strong id="completed">0</strong></p>
+  <details class="settings"><summary>Settings</summary><form id="settings-form">
+    <label>Focus (min)<input type="number" name="work" min="1" max="180" required></label>
+    <label>Short break (min)<input type="number" name="short" min="1" max="60" required></label>
+    <label>Long break (min)<input type="number" name="long" min="1" max="120" required></label>
+    <label>Long break every<input type="number" name="longEvery" min="2" max="12" required></label>
+    <button type="submit" class="save">Save settings</button>
+  </form></details>
+  <p class="hint">Space: start/pause · R: reset · S: skip</p>
+</main>
+<script>
+(()=>{
+'use strict';
+const DEFAULTS={work:25,short:5,long:15,longEvery:4}, CIRC=2*Math.PI*54, labels={work:'Time to focus',short:'Take a short break',long:'Take a long break'};
+const $=id=>document.getElementById(id), today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}, save=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value))}catch{}};
+let settings={...DEFAULTS,...read('pomo.settings',{})};
+const daily=read('pomo.completed',{});let state={mode:'work',remaining:settings.work*60000,running:false,endsAt:null,completed:daily.date===today()?daily.count:0};
+const duration=mode=>settings[mode]*60000, format=ms=>{const n=Math.ceil(ms/1000);return `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`};
+$('progress').style.strokeDasharray=CIRC;
+function render(){const t=format(state.remaining);$('time').textContent=t;$('label').textContent=labels[state.mode];$('toggle').textContent=state.running?'Pause':(state.remaining<duration(state.mode)?'Resume':'Start');$('completed').textContent=state.completed;document.body.dataset.mode=state.mode;document.querySelectorAll('[data-mode-btn]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.modeBtn===state.mode)));$('progress').style.strokeDashoffset=CIRC*(1-state.remaining/duration(state.mode));document.title=`${t} · ${state.mode==='work'?'Focus':'Break'}`}
+function persistCount(){save('pomo.completed',{date:today(),count:state.completed})}
+function advance(){if(state.mode==='work'){state.completed++;persistCount();state.mode=state.completed%settings.longEvery===0?'long':'short'}else state.mode='work';state.running=false;state.endsAt=null;state.remaining=duration(state.mode);render()}
+function beep(){try{const ctx=new(window.AudioContext||window.webkitAudioContext)();[0,.25,.5].forEach(t=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.18,ctx.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+t+.18);o.start(ctx.currentTime+t);o.stop(ctx.currentTime+t+.18)})}catch{}}
+function start(){if(state.running)return;state.running=true;state.endsAt=Date.now()+state.remaining;render()}
+function toggle(){if(state.running){state.remaining=Math.max(0,state.endsAt-Date.now());state.running=false;state.endsAt=null;render()}else start()}
+$('toggle').addEventListener('click',toggle);
+$('reset').addEventListener('click',()=>{state.running=false;state.endsAt=null;state.remaining=duration(state.mode);render()});
+$('skip').addEventListener('click',advance);
+document.querySelectorAll('[data-mode-btn]').forEach(b=>b.addEventListener('click',()=>{state.mode=b.dataset.modeBtn;state.running=false;state.endsAt=null;state.remaining=duration(state.mode);render()}));
+document.addEventListener('keydown',e=>{if(e.target instanceof Element&&e.target.closest('input,textarea,summary,button'))return;if(e.code==='Space'){e.preventDefault();toggle()}else if(e.key.toLowerCase()==='r')$('reset').click();else if(e.key.toLowerCase()==='s')$('skip').click()});
+const form=$('settings-form');for(const [k,v]of Object.entries(settings))form.elements[k].value=v;
+form.addEventListener('submit',e=>{e.preventDefault();settings=Object.fromEntries(Object.keys(DEFAULTS).map(k=>[k,Number(form.elements[k].value)]));save('pomo.settings',settings);state.running=false;state.endsAt=null;state.remaining=duration(state.mode);render();form.closest('details').open=false});
+setInterval(()=>{if(!state.running)return;state.remaining=Math.max(0,state.endsAt-Date.now());if(state.remaining===0){beep();advance()}else render()},250);
+render();
+})();
+</script>
+</body>
+</html>

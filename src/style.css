@@ -1,0 +1,41 @@
+:root { --accent: #e5533d; --bg: #2b1715; }
+body[data-mode="short"] { --accent: #2f9e8f; --bg: #10231f; }
+body[data-mode="long"]  { --accent: #4a78d6; --bg: #121a2c; }
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; display: grid; place-items: center;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg); color: #f6f1ee; transition: background .4s;
+}
+.card { width: min(420px, 92vw); text-align: center; padding: 2rem 1.5rem; }
+button { font: inherit; cursor: pointer; border: 0; border-radius: 999px; color: inherit; }
+button:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.modes { display: flex; gap: .25rem; justify-content: center; margin-bottom: 1.5rem;
+  background: rgba(255,255,255,.06); padding: .25rem; border-radius: 999px; }
+.modes button { flex: 1; padding: .5rem .75rem; background: transparent; opacity: .7; font-size: .9rem; }
+.modes button[aria-pressed="true"] { background: var(--accent); opacity: 1; }
+
+.dial { position: relative; width: 280px; height: 280px; margin: 0 auto 1.5rem; }
+.dial svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.dial circle { fill: none; stroke-width: 6; }
+.track { stroke: rgba(255,255,255,.1); }
+.progress { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset .3s linear, stroke .4s; }
+.readout { position: absolute; inset: 0; display: grid; place-content: center; }
+.time { font-size: 4rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.label { opacity: .7; }
+
+.controls { display: flex; gap: .75rem; justify-content: center; align-items: center; }
+.primary { background: var(--accent); padding: .9rem 2.5rem; font-weight: 600; font-size: 1.1rem; min-width: 9rem; }
+.primary.small { padding: .5rem 1.25rem; font-size: .95rem; min-width: 0; }
+.ghost { background: rgba(255,255,255,.08); padding: .7rem 1.1rem; }
+.ghost:hover { background: rgba(255,255,255,.15); }
+
+.count { opacity: .8; margin-top: 1.5rem; }
+.settings { margin-top: 1rem; text-align: left; background: rgba(255,255,255,.05); border-radius: 12px; padding: .75rem 1rem; }
+.settings summary { cursor: pointer; opacity: .8; }
+.settings form { display: grid; gap: .6rem; margin-top: .75rem; }
+.settings label { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.settings input { width: 5rem; padding: .35rem .5rem; border-radius: 6px; border: 1px solid rgba(255,255,255,.2);
+  background: rgba(0,0,0,.25); color: inherit; font: inherit; }

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pomodoro</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='55' r='40' fill='%23e5533d'/></svg>">
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body data-mode="work">
+  <main class="card">
+    <nav class="modes" aria-label="Session type">
+      <button data-mode-btn="work">Focus</button>
+      <button data-mode-btn="short">Short break</button>
+      <button data-mode-btn="long">Long break</button>
+    </nav>
+
+    <div class="dial">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle class="track" cx="60" cy="60" r="54"></circle>
+        <circle class="progress" id="progress" cx="60" cy="60" r="54"></circle>
+      </svg>
+      <div class="readout">
+        <div id="time" class="time" role="timer" aria-live="off">25:00</div>
+        <div id="label" class="label">Time to focus</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="reset" class="ghost" title="Reset (R)">Reset</button>
+      <button id="toggle" class="primary" title="Start / pause (Space)">Start</button>
+      <button id="skip" class="ghost" title="Skip (S)">Skip</button>
+    </div>
+
+    <p class="count">Completed today: <strong id="completed">0</strong></p>
+
+    <details class="settings">
+      <summary>Settings</summary>
+      <form id="settings-form">
+        <label>Focus (min) <input type="number" name="work" min="1" max="180" required></label>
+        <label>Short break (min) <input type="number" name="short" min="1" max="60" required></label>
+        <label>Long break (min) <input type="number" name="long" min="1" max="120" required></label>
+        <label>Long break every <input type="number" name="longEvery" min="2" max="12" required></label>
+        <button type="submit" class="primary small">Save</button>
+      </form>
+    </details>
+  </main>
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
